@@ -1,0 +1,22 @@
+{
+  "manifest_version": 2,
+  "name": "Docs Vim",
+  "version": "0.1.0",
+  "description": "Vim motions for Google Docs. Personal use.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "docs-vim@localhost",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "permissions": ["clipboardRead", "clipboardWrite"],
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/document/*"],
+      "js": ["vim.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

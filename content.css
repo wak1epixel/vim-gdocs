@@ -1,0 +1,23 @@
+/* Mode badge in the bottom-left corner. */
+#docs-vim-mode {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 2147483647;
+  padding: 2px 10px;
+  border-radius: 4px;
+  pointer-events: none;
+  font: 700 12px/20px ui-monospace, monospace;
+  letter-spacing: 0.05em;
+  color: #fff;
+  background: #3b6fd6;
+}
+#docs-vim-mode[data-mode="insert"] { background: #2e8b57; }
+#docs-vim-mode[data-mode="visual"],
+#docs-vim-mode[data-mode="vline"] { background: #9b59b6; }
+
+/* Block caret outside insert mode. */
+html.docs-vim-block-caret .kix-cursor-caret {
+  border-left-width: 7px !important;
+  opacity: 0.5 !important;
+}
