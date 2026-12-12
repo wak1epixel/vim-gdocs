@@ -1,17 +1,6 @@
-// vim.js: the vim state machine. Pure logic with no DOM access, so it can be
-// unit tested in Node. It turns your keypresses into actions for content.js:
-//   "Left", "S-C-Right", ...   a key to send to Docs (S- = Shift, C- = Ctrl)
-//   "!copy"                    copy the selection to the system clipboard
-//   "!cut"                     copy the selection, then delete it
-//   "!paste:after|before|over" paste from the system clipboard
-//
-// A "line" is a line as displayed on screen (like gj/gk), because Google Docs
-// has no documented PC shortcut for moving by whole paragraphs. Never emit
-// Ctrl+Shift+Up/Down: on PC, Docs uses it to MOVE the paragraph up or down.
 (function () {
   'use strict';
 
-  // Keys we may send to Docs: name -> [keyCode, KeyboardEvent.key, KeyboardEvent.code]
   const KEYS = {
     Left: [37, 'ArrowLeft', 'ArrowLeft'],
     Right: [39, 'ArrowRight', 'ArrowRight'],
@@ -29,27 +18,19 @@
   const rep = (keys, n) => Array.from({ length: n }, () => keys).flat();
   const shifted = (keys) => keys.map((k) => 'S-' + k);
 
-  // Charwise motions. `move` moves the caret. `select` extends the selection an
-  // operator acts on; it defaults to `move` with Shift held. `once` = no count.
   const MOTIONS = {
     h: { move: ['Left'], dir: -1 },
     l: { move: ['Right'], dir: 1 },
     w: { move: ['C-Right'], dir: 1 },
     b: { move: ['C-Left'], dir: -1 },
-    // Ctrl+Right lands on the start of the next word, so step back onto the
-    // last letter of this one. When selecting, include that letter.
     e: { move: ['Right', 'C-Right', 'Left', 'Left'], select: ['S-Right', 'S-C-Right', 'S-Left'], dir: 1 },
     0: { move: ['Home'], dir: -1, once: true },
     '^': { move: ['Home'], dir: -1, once: true },
-    // Like nvim, land ON the last letter (End puts the caret after it), so "$a"
-    // appends at the end of the line. Operators still select through the end.
     $: { move: ['End', 'Left'], select: ['S-End'], dir: 1, once: true },
   };
   const motionKeys = (m, n, select) =>
     rep(select ? m.select || shifted(m.move) : m.move, m.once ? 1 : n);
 
-  // Select whole lines for an operator. With `change` (for c), stop before the
-  // last line break so an empty line is left to type into, like vim's cc.
   function lineRange(kind, n, change) {
     if (kind === 'cur') {
       return change ? ['Home', ...rep(['S-Down'], n - 1), 'S-End'] : ['Home', ...rep(['S-Down'], n)];
@@ -60,8 +41,6 @@
     return change ? ['End', 'S-C-Home'] : ['Down', 'Home', 'S-C-Home']; // gg
   }
 
-  // Where to put the caret before pasting. Text ending in a newline is
-  // linewise (a whole line was yanked), so it goes on its own line.
   function pasteMoves(where, linewise) {
     if (where === 'after') return linewise ? ['Down', 'Home'] : ['Right'];
     if (where === 'before') return linewise ? ['Home'] : [];
@@ -72,13 +51,13 @@
   const HARMLESS = /^(Arrow|Page|Home$|End$|F\d)/; // non-character keys Docs may keep
 
   function createVim() {
-    let mode = 'normal'; // normal | insert | visual | vline
+    let mode = 'normal'; 
     let count = '';
-    let op = null; // pending operator: d, c or y
+    let op = null; 
     let opCount = '';
-    let g = false; // pending g prefix
-    let vnet = 0; // visual: net direction the selection grew (>= 0 means rightward)
-    let typedChar = false; // insert: was the last key a typed character?
+    let g = false; 
+    let vnet = 0; 
+    let typedChar = false;
 
     const PASS = { handled: false, actions: [] };
     const done = (actions = []) => ({ handled: true, actions });
@@ -86,7 +65,6 @@
     const total = () => (parseInt(count, 10) || 1) * (parseInt(opCount, 10) || 1);
     const enter = (m) => { mode = m; typedChar = false; vnet = 0; };
 
-    // Collapse a visual selection, leaving the caret where vim's cursor would be.
     function collapse() {
       if (mode === 'visual') return vnet >= 0 ? ['Right', 'Left'] : ['Left'];
       if (mode === 'vline') return vnet >= 0 ? ['Right', 'Up'] : ['Left'];
@@ -102,7 +80,6 @@
           typedChar = key.length === 1 && !ctrl && !alt && !meta;
           return PASS;
         }
-        // Vim's cursor steps back onto the last typed character.
         const actions = typedChar ? ['Left'] : [];
         enter('normal');
         return done(actions);

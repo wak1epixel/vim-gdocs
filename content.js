@@ -1,7 +1,4 @@
 // content.js: connects vim.js to Google Docs.
-// Docs draws the page on a <canvas>, and your typing goes to a hidden iframe.
-// We catch keys in that iframe before Docs sees them, run them through vim.js,
-// and replay the resulting actions to Docs as synthetic key and clipboard events.
 (function () {
   'use strict';
 
@@ -44,8 +41,6 @@
     el.dispatchEvent(new KeyboardEvent('keyup', init));
   }
 
-  // Ask Docs to copy its selection. Returns the plain text Docs copied ('' if
-  // nothing was selected), or null if we couldn't see it.
   function copy() {
     let text = null;
     const peek = (e) => {
@@ -72,8 +67,6 @@
     }
   }
 
-  // A real browser paste: Docs gets a genuine paste event, as with Ctrl+V.
-  // Returns whether the paste event actually fired.
   function realPaste() {
     let fired = false;
     const seen = () => { fired = true; };
@@ -83,7 +76,6 @@
     return fired;
   }
 
-  // Fallback: hand Docs a simulated paste event carrying the clipboard contents.
   function simulatedPaste(clip) {
     const data = new DataTransfer();
     if (clip.html) data.setData('text/html', clip.html); // keeps formatting copied from Docs
@@ -126,9 +118,6 @@
     }
   }
 
-  // Docs creates the typing iframe after the page loads and may replace it,
-  // so keep checking. Listening on the iframe's window in the capture phase
-  // puts us ahead of every listener Docs has.
   function attach() {
     const f = document.querySelector('iframe.docs-texteventtarget-iframe');
     const doc = f && f.contentDocument;
